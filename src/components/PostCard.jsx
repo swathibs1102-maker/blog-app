@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { usePosts } from '../context/PostsContext'
+import { useDispatch } from 'react-redux'
+import { toggleLike } from '../features/posts/postsSlice'
 
 function PostCard({ post }) {
-  const { toggleLike } = usePosts()
+  const dispatch = useDispatch()
   const preview = post.body.length > 100 ? `${post.body.slice(0, 100)}…` : post.body
 
   return (
@@ -25,7 +26,7 @@ function PostCard({ post }) {
           <button
             type="button"
             className="cursor-pointer rounded-full px-2.5 py-1.5 text-[17px] text-muted hover:bg-chip"
-            onClick={() => toggleLike(post.id, post.likes, post.liked)}
+            onClick={() => dispatch(toggleLike(post.id))}
             aria-label={post.liked ? 'Unlike' : 'Like'}
           >
             {post.liked ? '❤️' : '🤍'} {post.likes}

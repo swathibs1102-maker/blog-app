@@ -1,24 +1,27 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { usePosts } from '../context/PostsContext'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchPostById, selectAllPosts, toggleLike } from '../features/posts/postsSlice'
+import { selectAuthorById } from '../features/users/usersSlice'
+import { useEffect } from 'react'
 import useFetch from '../hooks/useFetch'
 
 function PostDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { posts, getAuthor, toggleLike, likeOverrides, loading: postsLoading } = usePosts()
+  const dispatch = useDispatch()
+  const posts = useSelector(selectAllPosts)
   const contextPost = posts.find((item) => String(item.id) === id)
-  const postRequest = useFetch(contextPost ? '' : `https://dummyjson.com/posts/${id}`)
-  const post = contextPost || postRequest.data
-  const authorFromContext = post ? getAuthor(post.userId) : null
-  const authorRequest = useFetch(post && !authorFromContext ? `https://dummyjson.com/users/${post.userId}` : '')
-  const author = authorFromContext || authorRequest.data
+  const detailStatus = useSelector((state) => state.posts.detailStatus)
+  const detailError = useSelector((state) => state.posts.detailError)
+  useEffect(() => { if (!contextPost) dispatch(fetchPostById(id)) }, [dispatch, id, contextPost])
+  const post = contextPost
+  const author = useSelector((state) => post ? selectAuthorById(post.userId)(state) : null)
+  const postRequest = { loading: detailStatus === 'loading', error: detailError }
   const commentsRequest = useFetch(`https://dummyjson.com/posts/${id}/comments`)
   const comments = commentsRequest.data?.comments || []
 
-  const likeOverride = post ? likeOverrides[post.id] : null
   const normalizedPost = post ? {
     ...post,
-    ...(likeOverride || {}),
     author: post.author || (author ? `${author.firstName} ${author.lastName}` : 'Unknown author'),
     authorPhoto: post.authorPhoto || author?.image || '',
     likes: post.likes ?? post.reactions?.likes ?? 0,
@@ -27,7 +30,7 @@ function PostDetail() {
     tags: post.tags || [],
   } : null
 
-  const loading = contextPost ? false : (postRequest.loading || postsLoading)
+  const loading = !contextPost && postRequest.loading
   const error = postRequest.error
 
   return (
@@ -59,7 +62,7 @@ function PostDetail() {
             <button
               type="button"
               className="cursor-pointer rounded-full px-2.5 py-1.5 text-[17px] text-muted hover:bg-chip"
-              onClick={() => toggleLike(normalizedPost.id, normalizedPost.likes, normalizedPost.liked)}
+              onClick={() => dispatch(toggleLike(normalizedPost.id))}
               aria-label={normalizedPost.liked ? 'Unlike' : 'Like'}
             >
               {normalizedPost.liked ? '❤️' : '🤍'} {normalizedPost.likes}

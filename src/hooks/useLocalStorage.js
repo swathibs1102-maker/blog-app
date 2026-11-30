@@ -1,25 +1,43 @@
 import { useEffect, useState } from 'react'
 
-// Keeps a piece of state in sync with browser localStorage.
-function useLocalStorage(key, initialValue) {
-  const [value, setValue] = useState(() => {
-    try {
-      const savedValue = window.localStorage.getItem(key)
-      return savedValue !== null ? JSON.parse(savedValue) : initialValue
-    } catch {
-      return initialValue
-    }
-  })
+// Fetches JSON whenever the URL changes.
+function useFetch(url) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(Boolean(url))
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value))
-    } catch {
-      // The app can continue working even if localStorage is unavailable.
+    if (!url) {
+      setData(null)
+      setLoading(false)
+      setError('')
+      return
     }
-  }, [key, value])
 
-  return [value, setValue]
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Request failed (${response.status})`)
+        return response.json()
+      })
+      .then((result) => setData(result))
+      .catch((fetchError) => {
+        if (fetchError.name !== 'AbortError') {
+          setError(fetchError.message || 'Something went wrong')
+          setData(null)
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [url])
+
+  return { data, loading, error }
 }
 
-export default useLocalStorage
+export default useFetch

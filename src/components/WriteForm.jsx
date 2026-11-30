@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { usePosts } from '../context/PostsContext'
+import { useDispatch, useSelector } from 'react-redux'
+import { addPost, selectPopularTags } from '../features/posts/postsSlice'
+import { selectAllUsers } from '../features/users/usersSlice'
 
 function validate(form) {
   const errors = {}
@@ -22,7 +24,10 @@ function validate(form) {
 }
 
 function WriteForm() {
-  const { users, popularTags, addPost } = usePosts()
+  const dispatch = useDispatch()
+  const users = useSelector(selectAllUsers)
+  const popularTags = useSelector(selectPopularTags)
+  const publishStatus = useSelector((state) => state.posts.status)
   const navigate = useNavigate()
   const [form, setForm] = useState({
     title: '',
@@ -32,7 +37,7 @@ function WriteForm() {
     userId: '',
   })
   const [errors, setErrors] = useState({})
-  const [isPublishing, setIsPublishing] = useState(false)
+  const isPublishing = publishStatus === 'loading'
 
   useEffect(() => {
     setForm((current) => ({
@@ -100,32 +105,13 @@ function WriteForm() {
       return
     }
 
-    setIsPublishing(true)
     try {
-      const response = await fetch('https://dummyjson.com/posts/add', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: normalizedForm.title,
-          body: normalizedForm.content,
-          summary: normalizedForm.summary,
-          tags: normalizedForm.tags,
-          userId: Number(normalizedForm.userId),
-        }),
-      })
-      if (!response.ok) throw new Error(`Request failed (${response.status})`)
-      const createdPost = await response.json()
-      addPost({ ...normalizedForm, id: createdPost.id })
+      await dispatch(addPost(normalizedForm)).unwrap()
       setErrors({})
       navigate('/')
       window.scrollTo(0, 0)
     } catch (publishError) {
-      setErrors((current) => ({
-        ...current,
-        submit: `Unable to publish post: ${publishError.message || 'Please try again.'}`,
-      }))
-    } finally {
-      setIsPublishing(false)
+      setErrors((current) => ({ ...current, submit: `Unable to publish post: ${publishError.message || 'Please try again.'}` }))
     }
   }
 
