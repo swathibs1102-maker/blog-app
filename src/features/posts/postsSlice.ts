@@ -1,19 +1,30 @@
 
 import { createAsyncThunk, createSelector, createSlice } from '@reduxjs/toolkit'
+import type { RootState } from '../../store/store'
+import type { ApiPost, Post, PostForm, User } from '../../types'
+
+interface PostsState {
+  posts: Post[]
+  likedPostIds: Array<number | string>
+  status: 'idle' | 'loading' | 'succeeded' | 'failed'
+  error: string | null | undefined
+  detailStatus: 'idle' | 'loading' | 'succeeded' | 'failed'
+  detailError: string | null | undefined
+}
 
 const LIKES_KEY = 'devdiary-liked-post-ids'
 
 // Read liked post IDs from localStorage
-const readLikedIds = () => {
+const readLikedIds = (): Array<number | string> => {
   try {
-    return JSON.parse(localStorage.getItem(LIKES_KEY) || '[]')
+    return JSON.parse(localStorage.getItem(LIKES_KEY) || '[]') as Array<number | string>
   } catch {
     return []
   }
 }
 
 // Get author name using user details
-const getAuthorName = (user) => {
+const getAuthorName = (user?: User) => {
   if (!user) return 'Unknown author'
 
   return [user.firstName, user.lastName]
@@ -22,7 +33,7 @@ const getAuthorName = (user) => {
 }
 
 // Convert API post into our app format
-const normalizePost = (post, users = []) => {
+const normalizePost = (post: ApiPost, users: User[] = []): Post => {
   const user = users.find(
     (item) => String(item.id) === String(post.userId)
   )
@@ -49,22 +60,22 @@ const normalizePost = (post, users = []) => {
 }
 
 // Fetch JSON helper
-const fetchJson = async (url, options) => {
+const fetchJson = async <T>(url: string, options?: RequestInit): Promise<T> => {
   const response = await fetch(url, options)
 
   if (!response.ok) {
     throw new Error(`Request failed (${response.status})`)
   }
 
-  return response.json()
+  return response.json() as Promise<T>
 }
 
 // Fetch all posts
-export const fetchPosts = createAsyncThunk(
+export const fetchPosts = createAsyncThunk<Post[], void, { state: RootState; rejectValue: string }>(
   'posts/fetchPosts',
   async (_, { getState, rejectWithValue }) => {
     try {
-      const data = await fetchJson(
+      const data = await fetchJson<{ posts: ApiPost[] }>(
         'https://dummyjson.com/posts?limit=12'
       )
 
@@ -74,33 +85,33 @@ export const fetchPosts = createAsyncThunk(
         normalizePost(post, users)
       )
     } catch (error) {
-      return rejectWithValue(error.message)
+      return rejectWithValue(error instanceof Error ? error.message : String(error))
     }
   }
 )
 
 // Fetch individual post
-export const fetchPostById = createAsyncThunk(
+export const fetchPostById = createAsyncThunk<Post, string | undefined, { state: RootState; rejectValue: string }>(
   'posts/fetchPostById',
   async (id, { getState, rejectWithValue }) => {
     try {
-      const post = await fetchJson(
+      const post = await fetchJson<ApiPost>(
         `https://dummyjson.com/posts/${id}`
       )
 
       return normalizePost(post, getState().users.users)
     } catch (error) {
-      return rejectWithValue(error.message)
+      return rejectWithValue(error instanceof Error ? error.message : String(error))
     }
   }
 )
 
 // Add new post
-export const addPost = createAsyncThunk(
+export const addPost = createAsyncThunk<Post, PostForm, { state: RootState; rejectValue: string }>(
   'posts/addPost',
   async (form, { getState, rejectWithValue }) => {
     try {
-      const response = await fetchJson(
+      const response = await fetchJson<ApiPost>(
         'https://dummyjson.com/posts/add',
         {
           method: 'POST',
@@ -145,13 +156,13 @@ export const addPost = createAsyncThunk(
       }, users)
 
     } catch (error) {
-      return rejectWithValue(error.message)
+      return rejectWithValue(error instanceof Error ? error.message : String(error))
     }
   }
 )
 
 // Initial state
-const initialState = {
+const initialState: PostsState = {
   posts: [],
   likedPostIds: readLikedIds(),
   status: 'idle',
@@ -281,9 +292,9 @@ const postsSlice = createSlice({
 export const { toggleLike } = postsSlice.actions
 
 // Selectors
-export const selectAllPosts = (state) => state.posts.posts
+export const selectAllPosts = (state: RootState) => state.posts.posts
 
-export const selectPostsByTag = (tag) =>
+export const selectPostsByTag = (tag: string) =>
   createSelector(
     [selectAllPosts],
     (posts) =>
@@ -310,10 +321,11 @@ export const selectTagList = createSelector(
 )
 
 export const selectTopAuthors = createSelector(
-  [selectAllPosts, (state) => state.users.users],
+  [selectAllPosts, (state: RootState) => state.users.users],
   (posts, users) => {
-    const counts = posts.reduce((result, post) => {
-      result[post.userId] = (result[post.userId] || 0) + 1
+    const counts = posts.reduce<Record<string, number>>((result, post) => {
+      const id = String(post.userId)
+      result[id] = (result[id] || 0) + 1
       return result
     }, {})
 
@@ -332,7 +344,7 @@ export const selectTopAuthors = createSelector(
             }
           : null
       })
-      .filter(Boolean)
+      .filter((author): author is Exclude<typeof author, null> => author !== null)
       .sort((a, b) => b.posts - a.posts)
       .slice(0, 3)
   }

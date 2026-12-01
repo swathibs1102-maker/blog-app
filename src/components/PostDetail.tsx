@@ -1,23 +1,31 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useDispatch, useSelector } from 'react-redux'
 import { fetchPostById, selectAllPosts, toggleLike } from '../features/posts/postsSlice'
 import { selectAuthorById } from '../features/users/usersSlice'
 import { useEffect } from 'react'
 import useFetch from '../hooks/useFetch'
+import { useAppDispatch, useAppSelector } from '../store/hooks'
+
+interface CommentsResponse {
+  comments: Array<{
+    id: number
+    body: string
+    user?: { fullName?: string; username?: string }
+  }>
+}
 
 function PostDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const dispatch = useDispatch()
-  const posts = useSelector(selectAllPosts)
+  const dispatch = useAppDispatch()
+  const posts = useAppSelector(selectAllPosts)
   const contextPost = posts.find((item) => String(item.id) === id)
-  const detailStatus = useSelector((state) => state.posts.detailStatus)
-  const detailError = useSelector((state) => state.posts.detailError)
+  const detailStatus = useAppSelector((state) => state.posts.detailStatus)
+  const detailError = useAppSelector((state) => state.posts.detailError)
   useEffect(() => { if (!contextPost) dispatch(fetchPostById(id)) }, [dispatch, id, contextPost])
   const post = contextPost
-  const author = useSelector((state) => post ? selectAuthorById(post.userId)(state) : null)
+  const author = useAppSelector((state) => post ? selectAuthorById(post.userId)(state) : null)
   const postRequest = { loading: detailStatus === 'loading', error: detailError }
-  const commentsRequest = useFetch(`https://dummyjson.com/posts/${id}/comments`)
+  const commentsRequest = useFetch<CommentsResponse>(`https://dummyjson.com/posts/${id}/comments`)
   const comments = commentsRequest.data?.comments || []
 
   const normalizedPost = post ? {

@@ -1,7 +1,12 @@
 import { NavLink, Link } from 'react-router-dom'
 
-function Header({ blogName = 'DevDiary', links = ['Home', 'Write', 'About'] }) {
-  const paths = { Home: '/', Write: '/write', About: '/about' }
+interface HeaderProps {
+  blogName?: string
+  links?: string[]
+}
+
+function Header({ blogName = 'DevDiary', links = ['Home', 'Write', 'About'] }: HeaderProps) {
+  const paths: Record<string, string> = { Home: '/', Write: '/write', About: '/about' }
 
   return (
     <header className="flex items-center justify-between border-b border-line px-16 py-[18px] max-[1100px]:px-8 max-[700px]:px-5 max-[700px]:py-4">

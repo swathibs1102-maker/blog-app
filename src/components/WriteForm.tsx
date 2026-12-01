@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useDispatch, useSelector } from 'react-redux'
 import { addPost, selectPopularTags } from '../features/posts/postsSlice'
 import { selectAllUsers } from '../features/users/usersSlice'
+import { useAppDispatch, useAppSelector } from '../store/hooks'
+import type { PostForm } from '../types'
 
-function validate(form) {
-  const errors = {}
+type FormErrors = Partial<Record<keyof PostForm | 'submit', string>>
+
+function validate(form: PostForm): FormErrors {
+  const errors: FormErrors = {}
   const title = form.title.trim()
   const summary = form.summary.trim()
   const content = form.content.trim()
@@ -24,19 +28,19 @@ function validate(form) {
 }
 
 function WriteForm() {
-  const dispatch = useDispatch()
-  const users = useSelector(selectAllUsers)
-  const popularTags = useSelector(selectPopularTags)
-  const publishStatus = useSelector((state) => state.posts.status)
+  const dispatch = useAppDispatch()
+  const users = useAppSelector(selectAllUsers)
+  const popularTags = useAppSelector(selectPopularTags)
+  const publishStatus = useAppSelector((state) => state.posts.status)
   const navigate = useNavigate()
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<PostForm>({
     title: '',
     summary: '',
     content: '',
     tags: [],
     userId: '',
   })
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState<FormErrors>({})
   const isPublishing = publishStatus === 'loading'
 
   useEffect(() => {
@@ -58,7 +62,7 @@ function WriteForm() {
     }
   }, [users, form])
 
-  function updateField(field, value) {
+  function updateField<Field extends keyof PostForm>(field: Field, value: PostForm[Field]) {
     const nextForm = { ...form, [field]: value }
     setForm(nextForm)
 
@@ -73,7 +77,7 @@ function WriteForm() {
     }
   }
 
-  function validateField(field) {
+  function validateField(field: keyof PostForm) {
     const validation = validate(form)
     setErrors((current) => {
       const nextErrors = { ...current }
@@ -83,14 +87,14 @@ function WriteForm() {
     })
   }
 
-  function handleTagChange(tag) {
+  function handleTagChange(tag: string) {
     const tags = form.tags.includes(tag)
       ? form.tags.filter((currentTag) => currentTag !== tag)
       : [...form.tags, tag]
     updateField('tags', tags)
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const normalizedForm = {
       ...form,
@@ -111,7 +115,8 @@ function WriteForm() {
       navigate('/')
       window.scrollTo(0, 0)
     } catch (publishError) {
-      setErrors((current) => ({ ...current, submit: `Unable to publish post: ${publishError.message || 'Please try again.'}` }))
+      const message = publishError instanceof Error ? publishError.message : ''
+      setErrors((current) => ({ ...current, submit: `Unable to publish post: ${message || 'Please try again.'}` }))
     }
   }
 
@@ -154,7 +159,7 @@ function WriteForm() {
         Content
         <textarea
           className={`resize-y rounded-xl border bg-white px-4 py-3 text-base outline-none ${errors.content ? 'border-red-500 focus:border-red-500' : 'border-[#d6d6d6] focus:border-accent'}`}
-          rows="8"
+          rows={8}
           value={form.content}
           onChange={(e) => updateField('content', e.target.value)}
           onBlur={() => validateField('content')}

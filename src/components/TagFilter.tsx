@@ -1,6 +1,11 @@
 import { NavLink } from 'react-router-dom'
 
-function TagFilter({ tags, activeTag }) {
+interface TagFilterProps {
+  tags: string[]
+  activeTag: string
+}
+
+function TagFilter({ tags, activeTag }: TagFilterProps) {
   return (
     <div className="flex flex-wrap gap-3">
       {tags.map((tag) => {

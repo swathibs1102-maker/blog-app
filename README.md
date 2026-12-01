@@ -1,6 +1,6 @@
 # DevDiary – Blog App (Phase 1: Static UI)
 
-Static UI built with React (JSX + CSS only). Hardcoded data, passed with props.
+Static UI built with React (TypeScript + CSS only). Hardcoded data, passed with props.
 
 ## Run
 ```

@@ -1,4 +1,20 @@
-function FeaturedPost({ emoji, title, summary, author, date, readTime }) {
+interface FeaturedPostProps {
+  emoji: string
+  title: string
+  summary: string
+  author: string
+  date: string
+  readTime: number
+}
+
+function FeaturedPost({
+  emoji,
+  title,
+  summary,
+  author,
+  date,
+  readTime,
+}: FeaturedPostProps) {
   return (
     <section className="grid min-h-[360px] grid-cols-2 overflow-hidden rounded-3xl bg-ink text-white max-[700px]:grid-cols-1">
       <div className="flex items-center justify-center bg-accent text-[120px] max-[700px]:h-[200px] max-[700px]:text-[80px]">{emoji}</div>

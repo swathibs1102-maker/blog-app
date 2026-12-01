@@ -1,32 +1,33 @@
 
 import { Link, useParams } from 'react-router-dom'
-import { useSelector } from 'react-redux'
 import PostGrid from './PostGrid'
 import { selectAllPosts } from '../features/posts/postsSlice'
 import useFetch from '../hooks/useFetch'
+import { useAppSelector } from '../store/hooks'
+import type { ApiPost, Post, User } from '../types'
 
 function AuthorPage() {
   const { id } = useParams()
 
   // Get posts from Redux store
-  const sharedPosts = useSelector(selectAllPosts)
+  const sharedPosts = useAppSelector(selectAllPosts)
 
   // Fetch author details
   const {
     data: user,
     loading: userLoading,
     error: userError,
-  } = useFetch(`https://dummyjson.com/users/${id}`)
+  } = useFetch<User>(`https://dummyjson.com/users/${id}`)
 
   // Fetch posts written by this author
   const {
     data: postData,
     loading: postsLoading,
     error: postsError,
-  } = useFetch(`https://dummyjson.com/posts/user/${id}`)
+  } = useFetch<{ posts: ApiPost[] }>(`https://dummyjson.com/posts/user/${id}`)
 
   // Convert API posts into our app's post format
-  const posts = (postData?.posts || []).map((post) => {
+  const posts: Post[] = (postData?.posts || []).map((post) => {
     const sharedPost = sharedPosts.find(
       (item) => String(item.id) === String(post.id)
     )

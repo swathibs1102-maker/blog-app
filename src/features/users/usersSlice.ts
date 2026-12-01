@@ -1,7 +1,15 @@
 
 import { createAsyncThunk, createSelector, createSlice } from '@reduxjs/toolkit'
+import type { RootState } from '../../store/store'
+import type { User } from '../../types'
 
-export const fetchUsers = createAsyncThunk(
+interface UsersState {
+  users: User[]
+  status: 'idle' | 'loading' | 'succeeded' | 'failed'
+  error: string | null | undefined
+}
+
+export const fetchUsers = createAsyncThunk<User[], void, { rejectValue: string }>(
   'users/fetchUsers',
   async (_, { rejectWithValue }) => {
     try {
@@ -13,10 +21,10 @@ export const fetchUsers = createAsyncThunk(
         throw new Error(`Request failed (${response.status})`)
       }
 
-      const data = await response.json()
+      const data = await response.json() as { users: User[] }
       return data.users
     } catch (error) {
-      return rejectWithValue(error.message)
+      return rejectWithValue(error instanceof Error ? error.message : String(error))
     }
   }
 )
@@ -28,7 +36,7 @@ const usersSlice = createSlice({
     users: [],
     status: 'idle',
     error: null,
-  },
+  } as UsersState,
 
   reducers: {},
 
@@ -51,9 +59,9 @@ const usersSlice = createSlice({
   },
 })
 
-export const selectAllUsers = (state) => state.users.users
+export const selectAllUsers = (state: RootState) => state.users.users
 
-export const selectAuthorById = (id) =>
+export const selectAuthorById = (id: number | string | undefined) =>
   createSelector(
     [selectAllUsers],
     (users) =>

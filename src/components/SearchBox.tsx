@@ -1,4 +1,9 @@
-function SearchBox({ value, onChange }) {
+interface SearchBoxProps {
+  value: string
+  onChange: (value: string) => void
+}
+
+function SearchBox({ value, onChange }: SearchBoxProps) {
   return (
     <input
       type="search"

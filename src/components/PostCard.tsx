@@ -1,9 +1,14 @@
 import { Link } from 'react-router-dom'
-import { useDispatch } from 'react-redux'
 import { toggleLike } from '../features/posts/postsSlice'
+import { useAppDispatch } from '../store/hooks'
+import type { Post } from '../types'
 
-function PostCard({ post }) {
-  const dispatch = useDispatch()
+interface PostCardProps {
+  post: Post
+}
+
+function PostCard({ post }: PostCardProps) {
+  const dispatch = useAppDispatch()
   const preview = post.body.length > 100 ? `${post.body.slice(0, 100)}…` : post.body
 
   return (

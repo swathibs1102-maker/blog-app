@@ -1,6 +1,11 @@
 import { NavLink, Link } from 'react-router-dom'
 
-function Sidebar({ popularTags, topAuthors }) {
+interface SidebarProps {
+  popularTags: string[]
+  topAuthors: Array<{ id: number | string; name: string; image: string; posts: number }>
+}
+
+function Sidebar({ popularTags, topAuthors }: SidebarProps) {
   return (
     <aside className="flex flex-col gap-7">
       <section className="rounded-[20px] border border-line p-7">

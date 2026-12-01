@@ -1,6 +1,5 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
 import { Routes, Route, useParams } from 'react-router-dom'
 
 import Header from './components/Header'
@@ -26,6 +25,7 @@ import {
 } from './features/posts/postsSlice'
 
 import { fetchUsers } from './features/users/usersSlice'
+import { useAppDispatch, useAppSelector } from './store/hooks'
 
 
 // 404 Page
@@ -80,16 +80,15 @@ function AboutPage() {
 function HomeFeed({ tagRoute = false }) {
   const { tag } = useParams()
 
-  const dispatch = useDispatch()
+  const dispatch = useAppDispatch()
 
   // Redux state
-  const posts = useSelector(selectAllPosts)
-  const tagList = useSelector(selectTagList)
-  const popularTags = useSelector(selectPopularTags)
-  const topAuthors = useSelector(selectTopAuthors)
+  const tagList = useAppSelector(selectTagList)
+  const popularTags = useAppSelector(selectPopularTags)
+  const topAuthors = useAppSelector(selectTopAuthors)
 
-  const status = useSelector((state) => state.posts.status)
-  const error = useSelector((state) => state.posts.error)
+  const status = useAppSelector((state) => state.posts.status)
+  const error = useAppSelector((state) => state.posts.error)
 
   const loading = status === 'loading'
 
@@ -127,7 +126,7 @@ function HomeFeed({ tagRoute = false }) {
   }, [tagList, activeTag])
 
   // Filter posts based on selected tag
-  const taggedPosts = useSelector((state) =>
+  const taggedPosts = useAppSelector((state) =>
     activeTag === 'all'
       ? selectAllPosts(state)
       : selectPostsByTag(activeTag)(state)
